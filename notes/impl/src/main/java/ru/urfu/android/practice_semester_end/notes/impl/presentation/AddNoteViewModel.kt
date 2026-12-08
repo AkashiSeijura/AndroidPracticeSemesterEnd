@@ -22,13 +22,24 @@ class AddNoteViewModel(
         mutableState.update { it.copy(text = text) }
     }
 
+    fun onPhotoPicked(uri: String?) {
+        if (uri != null) mutableState.update { it.copy(photoUri = uri) }
+    }
+
+    fun onPhotoRemoved() {
+        mutableState.update { it.copy(photoUri = null) }
+    }
+
     fun onBack() {
         navigator.goBack()
     }
 
     fun onSaveClicked() {
+        val state = viewState.value
+        if (!state.canSave) return
+        mutableState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            addNote(viewState.value.text)
+            addNote(state.text, state.photoUri)
             navigator.goBack()
         }
     }

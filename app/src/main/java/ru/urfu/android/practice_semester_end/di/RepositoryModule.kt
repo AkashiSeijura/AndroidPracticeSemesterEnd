@@ -6,6 +6,7 @@ import ru.urfu.android.practice_semester_end.events.impl.data.reminder.AlarmEven
 import ru.urfu.android.practice_semester_end.events.impl.data.repository.EventsRepositoryImpl
 import ru.urfu.android.practice_semester_end.events.impl.domain.reminder.EventReminderScheduler
 import ru.urfu.android.practice_semester_end.events.impl.domain.repository.EventsRepository
+import ru.urfu.android.practice_semester_end.notes.impl.data.local.NotePhotoStorage
 import ru.urfu.android.practice_semester_end.notes.impl.data.local.NotesDatabase
 import ru.urfu.android.practice_semester_end.notes.impl.data.repository.NotesRepositoryImpl
 import ru.urfu.android.practice_semester_end.notes.impl.domain.repository.NotesRepository
@@ -16,5 +17,6 @@ val repositoryModule = module {
 
     single { NotesDatabase.build(androidContext()) }
     single { get<NotesDatabase>().notesDao() }
-    single<NotesRepository> { NotesRepositoryImpl(get()) }
+    single { NotePhotoStorage(androidContext()) }
+    single<NotesRepository> { NotesRepositoryImpl(get(), get()) }
 }
