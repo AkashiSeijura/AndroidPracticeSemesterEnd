@@ -16,16 +16,21 @@ class NotePhotoStorage(
     private val context: Context,
 ) {
     private val photosDir: File
-        get() = File(context.filesDir, PHOTOS_DIR).apply { mkdirs() }
+        get() = File(context.filesDir, PHOTOS_DIR)
 
     suspend fun save(sourceUri: String): String = withContext(Dispatchers.IO) {
-        val target = File(photosDir, "${UUID.randomUUID()}.jpg")
+        val directory = photosDir.apply { mkdirs() }
+        val target = File(directory, "${UUID.randomUUID()}.jpg")
         val input = context.contentResolver.openInputStream(Uri.parse(sourceUri))
             ?: error("Cannot open $sourceUri")
         input.use { source ->
             target.outputStream().use { sink -> source.copyTo(sink) }
         }
         target.absolutePath
+    }
+
+    suspend fun deleteAll() = withContext(Dispatchers.IO) {
+        check(photosDir.deleteRecursively()) { "Could not delete note photos" }
     }
 
     private companion object {

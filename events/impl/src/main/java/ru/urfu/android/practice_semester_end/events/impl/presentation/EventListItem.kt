@@ -1,5 +1,6 @@
 package ru.urfu.android.practice_semester_end.events.impl.presentation
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Icon
@@ -30,7 +31,12 @@ fun EventListItem(
             Text(event.startDateTime()?.format(timeFormatter) ?: event.time)
         },
         headlineContent = { Text(event.title) },
-        supportingContent = { Text(event.details) },
+        supportingContent = {
+            Column {
+                Text(event.details)
+                EventNoteAction(event)
+            }
+        },
         trailingContent = {
             IconButton(onClick = onReminderClick, enabled = event.isUpcoming()) {
                 Icon(

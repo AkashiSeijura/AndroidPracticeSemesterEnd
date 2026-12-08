@@ -12,4 +12,7 @@ interface NotesDao {
 
     @Insert
     suspend fun insert(note: NoteEntity)
+
+    @Query("DELETE FROM notes")
+    suspend fun deleteAll()
 }
