@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -34,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import org.koin.androidx.compose.koinViewModel
+import ru.urfu.android.practice_semester_end.notes.impl.domain.model.NoteEvent
 import ru.urfu.android.practice_semester_end.notes.impl.presentation.model.AddNoteViewState
 
 @Composable
@@ -55,6 +58,8 @@ fun AddNoteDialog(
             )
         },
         onRemovePhotoClick = viewModel::onPhotoRemoved,
+        onEventSelect = viewModel::onEventSelected,
+        onRetryEventsClick = viewModel::loadEvents,
         onSaveClick = viewModel::onSaveClicked,
         onDismiss = viewModel::onBack,
     )
@@ -66,6 +71,8 @@ fun AddNoteDialog(
     onTextChange: (String) -> Unit = {},
     onPickPhotoClick: () -> Unit = {},
     onRemovePhotoClick: () -> Unit = {},
+    onEventSelect: (NoteEvent?) -> Unit = {},
+    onRetryEventsClick: () -> Unit = {},
     onSaveClick: () -> Unit = {},
     onDismiss: () -> Unit = {},
 ) {
@@ -73,12 +80,20 @@ fun AddNoteDialog(
         onDismissRequest = onDismiss,
         title = { Text("Новая заметка") },
         text = {
-            Column {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = state.text,
                     onValueChange = onTextChange,
                     modifier = Modifier.fillMaxWidth(),
                     placeholder = { Text("Текст заметки") },
+                )
+                Spacer(Modifier.height(12.dp))
+                EventPicker(
+                    events = state.events,
+                    selected = state.selectedEvent,
+                    onSelect = onEventSelect,
+                    onRetry = onRetryEventsClick,
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(12.dp))
                 if (state.photoUri == null) {

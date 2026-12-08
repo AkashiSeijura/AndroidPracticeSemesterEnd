@@ -3,6 +3,7 @@ package ru.urfu.android.practice_semester_end.notes.impl.presentation
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -21,6 +22,14 @@ fun NoteListItem(
     ListItem(
         modifier = modifier,
         headlineContent = { Text(note.text) },
+        supportingContent = note.event?.let { event ->
+            {
+                Text(
+                    text = "Событие: ${event.title}",
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        },
         leadingContent = note.photoPath?.let { path ->
             {
                 AsyncImage(

@@ -25,6 +25,7 @@ android {
 
 dependencies {
     implementation(project(":notes:api"))
+    implementation(project(":events:api"))
     implementation(project(":core"))
 
     implementation(platform(libs.androidx.compose.bom))

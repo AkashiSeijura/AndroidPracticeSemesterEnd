@@ -2,6 +2,8 @@ package ru.urfu.android.practice_semester_end.di
 
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
+import ru.urfu.android.practice_semester_end.events.api.EventsProvider
+import ru.urfu.android.practice_semester_end.events.impl.data.provider.EventsProviderImpl
 import ru.urfu.android.practice_semester_end.events.impl.data.repository.EventsRepositoryImpl
 import ru.urfu.android.practice_semester_end.events.impl.domain.repository.EventsRepository
 import ru.urfu.android.practice_semester_end.notes.impl.data.local.NotePhotoStorage
@@ -11,6 +13,7 @@ import ru.urfu.android.practice_semester_end.notes.impl.domain.repository.NotesR
 
 val repositoryModule = module {
     single<EventsRepository> { EventsRepositoryImpl(get()) }
+    single<EventsProvider> { EventsProviderImpl(get()) }
 
     single { NotesDatabase.build(androidContext()) }
     single { get<NotesDatabase>().notesDao() }
