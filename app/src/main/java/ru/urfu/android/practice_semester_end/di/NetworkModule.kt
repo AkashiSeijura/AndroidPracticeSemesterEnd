@@ -11,8 +11,6 @@ import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import ru.urfu.android.practice_semester_end.events.impl.data.api.EventsApi
 
-private const val BASE_URL = "http://10.0.2.2:8080/"
-
 val networkModule = module {
     single {
         Json { ignoreUnknownKeys = true }
@@ -31,7 +29,7 @@ val networkModule = module {
     }
     single {
         Retrofit.Builder()
-            .baseUrl(BASE_URL)
+            .baseUrl(resolveBaseUrl())
             .client(get())
             .addConverterFactory(
                 get<Json>().asConverterFactory("application/json".toMediaType())
