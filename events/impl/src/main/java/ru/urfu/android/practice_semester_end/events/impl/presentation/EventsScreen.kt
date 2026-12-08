@@ -1,5 +1,11 @@
 package ru.urfu.android.practice_semester_end.events.impl.presentation
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,9 +40,12 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -51,9 +60,38 @@ fun EventsScreen(
     viewModel: EventsViewModel = koinViewModel(),
 ) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
+    val reminders by viewModel.reminders.collectAsStateWithLifecycle()
+
+    val context = LocalContext.current
+    var pendingEvent by remember { mutableStateOf<Event?>(null) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val event = pendingEvent
+        pendingEvent = null
+        if (granted && event != null) {
+            viewModel.toggleReminder(event)
+        } else if (!granted) {
+            Toast.makeText(context, "Без разрешения на уведомления напоминание не сработает", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    fun onReminderClick(event: Event) {
+        val needsPermission = event.id !in reminders &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (needsPermission) {
+            pendingEvent = event
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            viewModel.toggleReminder(event)
+        }
+    }
 
     EventsScreen(
         state = state,
+        reminders = reminders,
+        onReminderClick = ::onReminderClick,
         onRefresh = viewModel::refresh,
         onRefreshErrorShown = viewModel::onRefreshErrorShown,
     )
@@ -62,6 +100,8 @@ fun EventsScreen(
 @Composable
 fun EventsScreen(
     state: EventsViewState,
+    reminders: Set<Long> = emptySet(),
+    onReminderClick: (Event) -> Unit = {},
     onRefresh: () -> Unit = {},
     onRefreshErrorShown: () -> Unit = {},
 ) {
@@ -86,7 +126,12 @@ fun EventsScreen(
             when (state) {
                 EventsViewState.Loading -> LoadingState()
                 is EventsViewState.Error -> ErrorState(error = state.error, onRetry = onRefresh)
-                is EventsViewState.Content -> EventsContent(state = state, onRefresh = onRefresh)
+                is EventsViewState.Content -> EventsContent(
+                    state = state,
+                    reminders = reminders,
+                    onReminderClick = onReminderClick,
+                    onRefresh = onRefresh,
+                )
             }
             SnackbarHost(
                 hostState = snackbarHostState,
@@ -100,6 +145,8 @@ fun EventsScreen(
 @Composable
 private fun EventsContent(
     state: EventsViewState.Content,
+    reminders: Set<Long>,
+    onReminderClick: (Event) -> Unit,
     onRefresh: () -> Unit,
 ) {
     PullToRefreshBox(
@@ -124,7 +171,11 @@ private fun EventsContent(
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 items(state.events, key = { it.id }) { event ->
-                    EventListItem(event = event)
+                    EventListItem(
+                        event = event,
+                        hasReminder = event.id in reminders,
+                        onReminderClick = { onReminderClick(event) },
+                    )
                 }
             }
         }
@@ -209,7 +260,7 @@ private fun EventsScreenContentPreview() {
     MaterialTheme {
         EventsScreen(
             state = EventsViewState.Content(
-                listOf(Event(1, "Митап Kotlin-сообщества", "Серверный Kotlin")),
+                listOf(Event(1, "Митап Kotlin-сообщества", "Серверный Kotlin", "2026-12-09T19:00:00")),
             ),
         )
     }

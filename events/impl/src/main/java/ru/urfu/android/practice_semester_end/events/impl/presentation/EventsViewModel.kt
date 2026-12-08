@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
+import ru.urfu.android.practice_semester_end.events.impl.domain.model.Event
+import ru.urfu.android.practice_semester_end.events.impl.domain.reminder.EventReminderScheduler
 import ru.urfu.android.practice_semester_end.events.impl.domain.usecase.GetEventsUseCase
 import ru.urfu.android.practice_semester_end.events.impl.presentation.model.EventsError
 import ru.urfu.android.practice_semester_end.events.impl.presentation.model.EventsViewState
@@ -18,10 +20,15 @@ import java.io.IOException
 
 class EventsViewModel(
     private val getEvents: GetEventsUseCase,
+    private val reminderScheduler: EventReminderScheduler,
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow<EventsViewState>(EventsViewState.Loading)
     val viewState: StateFlow<EventsViewState> = mutableState.asStateFlow()
+
+    /** id событий, для которых уже запланировано уведомление. */
+    private val _reminders = MutableStateFlow<Set<Long>>(emptySet())
+    val reminders: StateFlow<Set<Long>> = _reminders.asStateFlow()
 
     private var loadJob: Job? = null
 
@@ -40,7 +47,12 @@ class EventsViewModel(
         }
         loadJob = viewModelScope.launch {
             val newState = try {
-                EventsViewState.Content(getEvents())
+                val loaded = getEvents()
+                _reminders.value = loaded
+                    .filter { reminderScheduler.isScheduled(it.id) }
+                    .map { it.id }
+                    .toSet()
+                EventsViewState.Content(loaded)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -53,6 +65,15 @@ class EventsViewModel(
                 }
             }
             mutableState.value = newState
+        }
+    }
+
+    fun toggleReminder(event: Event) {
+        if (event.id in _reminders.value) {
+            reminderScheduler.cancel(event.id)
+            _reminders.value -= event.id
+        } else if (reminderScheduler.schedule(event)) {
+            _reminders.value += event.id
         }
     }
 
